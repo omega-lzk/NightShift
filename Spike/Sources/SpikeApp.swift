@@ -51,10 +51,10 @@ final class NightShift {
         guard client.responds(to: sel), let m = class_getInstanceMethod(type(of: client), sel) else {
             return "getBlueLightStatus: not available"
         }
-        typealias Fn = @convention(c) (AnyObject, Selector, UnsafeMutablePointer<BlueLightStatus>) -> Bool
+        typealias Fn = @convention(c) (AnyObject, Selector, UnsafeMutableRawPointer) -> Bool
         let fn = unsafeBitCast(method_getImplementation(m), to: Fn.self)
         var s = BlueLightStatus()
-        let ok = fn(client, sel, &s)
+        let ok = withUnsafeMutablePointer(to: &s) { fn(client, sel, UnsafeMutableRawPointer($0)) }
         return "ok=\(ok) enabled=\(s.enabled) active=\(s.active) mode=\(s.mode) schedule=\(s.fromHour):\(s.fromMinute)-\(s.toHour):\(s.toMinute) available=\(s.available)"
     }
 }
