@@ -1,0 +1,29 @@
+name: Build spike IPA
+on:
+  workflow_dispatch:
+  push:
+    paths: ["Spike/**", ".github/workflows/spike-ipa.yml"]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generate project
+        working-directory: Spike
+        run: xcodegen generate
+      - name: Build (unsigned)
+        working-directory: Spike
+        run: |
+          xcodebuild -project NSSpike.xcodeproj -scheme NSSpike -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        working-directory: Spike
+        run: |
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/NSSpike.app Payload/
+          zip -qr NSSpike.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NSSpike-ipa
+          path: Spike/NSSpike.ipa
